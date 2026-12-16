@@ -1,0 +1,2602 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/auth/me": {
+      "get": {
+        "description": "Xác nhận tài khoản nghiệp vụ, vai trò và trạng thái của phiên Supabase đang dùng.",
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Hồ sơ nghiệp vụ của phiên đang xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "user_id": "42",
+                    "username": "staff-demo",
+                    "display_name": "Nhân viên kho",
+                    "role": "STAFF",
+                    "is_active": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu JWT hoặc JWT không hợp lệ"
+          },
+          "403": {
+            "description": "Tài khoản nghiệp vụ thiếu quyền hoặc đã ngừng hoạt động"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem hồ sơ phiên hiện tại",
+        "tags": [
+          "01 — Xác thực & tài khoản"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "description": "Kiểm tra API và kết nối PostgreSQL trước khi chạy kiểm thử.",
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Dịch vụ hoạt động và đã kết nối PostgreSQL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "ok",
+                    "service": "smart-warehouse-api",
+                    "database": "connected"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PostgreSQL chưa sẵn sàng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "error",
+                    "database": "disconnected"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Kiểm tra tình trạng dịch vụ",
+        "tags": [
+          "07 — Quản trị hệ thống"
+        ]
+      }
+    },
+    "/api/inventory": {
+      "get": {
+        "description": "Tìm product_id trong data. So sánh quantity_base và updated_at trước và sau các lượt KT2.",
+        "operationId": "InventoryController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Số tồn hiện tại theo đơn vị cơ sở của từng sản phẩm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "count"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "product_id",
+                          "product_name",
+                          "base_unit",
+                          "is_active",
+                          "quantity_base",
+                          "updated_at"
+                        ],
+                        "properties": {
+                          "product_id": {
+                            "type": "string"
+                          },
+                          "product_name": {
+                            "type": "string"
+                          },
+                          "base_unit": {
+                            "type": "string"
+                          },
+                          "is_active": {
+                            "type": "boolean"
+                          },
+                          "quantity_base": {
+                            "type": "string",
+                            "example": "240"
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "example": 12
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem tồn kho hiện tại",
+        "tags": [
+          "03 — Quản lý tồn kho"
+        ]
+      }
+    },
+    "/api/products": {
+      "get": {
+        "description": "Liệt kê mã sản phẩm, tên, đơn vị cơ sở và trạng thái.",
+        "operationId": "ProductsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All products from public.products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "count"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "product_id",
+                          "product_name",
+                          "base_unit",
+                          "is_active",
+                          "created_at",
+                          "updated_at"
+                        ],
+                        "properties": {
+                          "product_id": {
+                            "type": "string"
+                          },
+                          "product_name": {
+                            "type": "string"
+                          },
+                          "base_unit": {
+                            "type": "string"
+                          },
+                          "is_active": {
+                            "type": "boolean"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "example": 12
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem danh mục sản phẩm",
+        "tags": [
+          "02 — Danh mục sản phẩm"
+        ]
+      },
+      "post": {
+        "description": "ADMIN tạo sản phẩm và hệ thống khởi tạo tồn bằng 0.",
+        "operationId": "ProductsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Product created; the database trigger initializes inventory to zero",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "product_id",
+                        "product_name",
+                        "base_unit",
+                        "is_active",
+                        "created_at",
+                        "updated_at"
+                      ],
+                      "properties": {
+                        "product_id": {
+                          "type": "string"
+                        },
+                        "product_name": {
+                          "type": "string"
+                        },
+                        "base_unit": {
+                          "type": "string"
+                        },
+                        "is_active": {
+                          "type": "boolean"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Khai báo sản phẩm mới",
+        "tags": [
+          "02 — Danh mục sản phẩm"
+        ]
+      }
+    },
+    "/api/products/{id}": {
+      "patch": {
+        "description": "ADMIN gửi product_name, is_active hoặc cả hai. Chỉ ngừng hoạt động khi tồn bằng 0.",
+        "operationId": "ProductsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Existing product ID, at most 20 characters",
+            "schema": {
+              "maxLength": 20,
+              "example": "SP013",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "At least one field required. Unknown fields are rejected.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated or unchanged product; updated_at changes only when data changes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "product_id",
+                        "product_name",
+                        "base_unit",
+                        "is_active",
+                        "created_at",
+                        "updated_at"
+                      ],
+                      "properties": {
+                        "product_id": {
+                          "type": "string"
+                        },
+                        "product_name": {
+                          "type": "string"
+                        },
+                        "base_unit": {
+                          "type": "string"
+                        },
+                        "is_active": {
+                          "type": "boolean"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID, body or unsupported fields"
+          },
+          "401": {
+            "description": "Bearer token required"
+          },
+          "403": {
+            "description": "ADMIN role required"
+          },
+          "404": {
+            "description": "Product not found"
+          },
+          "409": {
+            "description": "Cannot deactivate with stock, or inventory row missing"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sửa tên hoặc trạng thái sản phẩm",
+        "tags": [
+          "02 — Danh mục sản phẩm"
+        ]
+      }
+    },
+    "/api/product-units": {
+      "get": {
+        "description": "Tra sản phẩm, mã quét và hệ số quy đổi trước khi nhập hoặc xuất kho.",
+        "operationId": "ProductUnitsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All product units from public.product_units joined with public.products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "count"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "product_unit_id",
+                          "product_id",
+                          "product_name",
+                          "unit_name",
+                          "conversion_factor",
+                          "scan_code",
+                          "is_base_unit",
+                          "created_at"
+                        ],
+                        "properties": {
+                          "product_unit_id": {
+                            "type": "string",
+                            "example": "1"
+                          },
+                          "product_id": {
+                            "type": "string",
+                            "example": "SP001"
+                          },
+                          "product_name": {
+                            "type": "string"
+                          },
+                          "unit_name": {
+                            "type": "string"
+                          },
+                          "conversion_factor": {
+                            "type": "integer",
+                            "example": 12
+                          },
+                          "scan_code": {
+                            "type": "string"
+                          },
+                          "is_base_unit": {
+                            "type": "boolean"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "example": 28
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem đơn vị đóng gói và mã quét",
+        "tags": [
+          "02 — Danh mục sản phẩm"
+        ]
+      },
+      "post": {
+        "description": "ADMIN gắn đơn vị, mã quét và hệ số quy đổi cho sản phẩm.",
+        "operationId": "ProductUnitsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductUnitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Product unit created; BIGINT ID is a string",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "product_unit_id",
+                        "product_id",
+                        "product_name",
+                        "unit_name",
+                        "conversion_factor",
+                        "scan_code",
+                        "is_base_unit",
+                        "created_at"
+                      ],
+                      "properties": {
+                        "product_unit_id": {
+                          "type": "string",
+                          "example": "29"
+                        },
+                        "product_id": {
+                          "type": "string",
+                          "example": "SP013"
+                        },
+                        "product_name": {
+                          "type": "string"
+                        },
+                        "unit_name": {
+                          "type": "string",
+                          "example": "hộp"
+                        },
+                        "conversion_factor": {
+                          "type": "integer",
+                          "example": 20
+                        },
+                        "scan_code": {
+                          "type": "string",
+                          "example": "SW-SP013-20"
+                        },
+                        "is_base_unit": {
+                          "type": "boolean",
+                          "example": false
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid DTO or base unit factor/name"
+          },
+          "401": {
+            "description": "Bearer token required"
+          },
+          "403": {
+            "description": "ADMIN role required"
+          },
+          "404": {
+            "description": "Product not found"
+          },
+          "409": {
+            "description": "Inactive product, duplicate scan code/unit name, or existing base unit"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Thêm đơn vị đóng gói",
+        "tags": [
+          "02 — Danh mục sản phẩm"
+        ]
+      }
+    },
+    "/api/product-units/{id}": {
+      "patch": {
+        "description": "ADMIN sửa thông tin đơn vị. Đổi tên đơn vị cơ sở đồng thời cập nhật tên đơn vị cơ sở của sản phẩm.",
+        "operationId": "ProductUnitsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT product_unit_id",
+            "schema": {
+              "example": "29",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchProductUnitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated product unit; BIGINT ID is a string",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "product_unit_id",
+                        "product_id",
+                        "product_name",
+                        "unit_name",
+                        "conversion_factor",
+                        "scan_code",
+                        "is_base_unit",
+                        "created_at"
+                      ],
+                      "properties": {
+                        "product_unit_id": {
+                          "type": "string",
+                          "example": "29"
+                        },
+                        "product_id": {
+                          "type": "string",
+                          "example": "SP013"
+                        },
+                        "product_name": {
+                          "type": "string"
+                        },
+                        "unit_name": {
+                          "type": "string"
+                        },
+                        "conversion_factor": {
+                          "type": "integer"
+                        },
+                        "scan_code": {
+                          "type": "string"
+                        },
+                        "is_base_unit": {
+                          "type": "boolean"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID or DTO"
+          },
+          "401": {
+            "description": "Bearer token required"
+          },
+          "403": {
+            "description": "ADMIN role required"
+          },
+          "404": {
+            "description": "Product unit not found"
+          },
+          "409": {
+            "description": "Duplicate name/code, inconsistent base unit data, or unsafe conversion factor change"
+          },
+          "500": {
+            "description": "Unexpected database error without sensitive details"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sửa đơn vị đóng gói",
+        "tags": [
+          "02 — Danh mục sản phẩm"
+        ]
+      }
+    },
+    "/api/scan-points/my": {
+      "get": {
+        "description": "Trả các điểm đang hoạt động được cấp cho tài khoản, kể cả khi dùng ADMIN. VIEWER nhận danh sách rỗng.",
+        "operationId": "ScanPointsController_my",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Danh sách điểm quét được cấp và tổng số điểm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": [
+                      {
+                        "scan_point_id": "SCAN-01",
+                        "point_name": "Cổng kho",
+                        "is_active": true,
+                        "created_at": "2026-01-01T00:00:00.000Z"
+                      }
+                    ],
+                    "count": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem điểm quét của phiên hiện tại",
+        "tags": [
+          "06 — Điểm quét & phân công"
+        ]
+      }
+    },
+    "/api/scan-points": {
+      "get": {
+        "description": "Liệt kê các điểm quét cùng trạng thái hiện tại.",
+        "operationId": "ScanPointsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All scan points from public.scan_points",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "count"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "scan_point_id",
+                          "point_name",
+                          "is_active",
+                          "created_at"
+                        ],
+                        "properties": {
+                          "scan_point_id": {
+                            "type": "string"
+                          },
+                          "point_name": {
+                            "type": "string"
+                          },
+                          "is_active": {
+                            "type": "boolean"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "example": 2
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem danh mục điểm quét",
+        "tags": [
+          "06 — Điểm quét & phân công"
+        ]
+      }
+    },
+    "/api/stock-movements": {
+      "post": {
+        "description": "Dùng mã quét có thật và điểm quét đang được phân công. Nếu bỏ quantity_packages, hệ thống dùng 1 gói và quy đổi từ danh mục đơn vị.\n\n**Demo KT2**\n\n1. Gửi UUID mới và body hợp lệ → **201**, `is_duplicate: false`, tồn thay đổi đúng một lần.\n\n2. Sao chép nguyên `data.transaction_id` từ phản hồi 201 vào `transaction_id` và giữ nguyên các trường còn lại → **200**, `is_duplicate: true`, trả giao dịch gốc và giữ nguyên tồn.\n\n3. Giữ đúng UUID vừa sao chép. Đổi số gói, đổi loại nhập/xuất hoặc dùng mã quét của sản phẩm khác → **409** với request hợp lệ và đủ quyền. Lịch sử và tồn giữ nguyên.\n\n`transaction_id` là duy nhất trên toàn bộ lịch sử nhập/xuất. Đổi giá trị một chữ số hex sẽ thành UUID khác. Backend xác định sản phẩm từ `scan_code`.\n\nSau mỗi lượt, xem **GET /api/inventory** và lọc **GET /api/transactions** theo transactionId để đối chiếu. Replay cần đúng tài khoản đã gửi giao dịch và quyền tại điểm quét gốc.",
+        "operationId": "StockMovementsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStockMovementDto"
+              },
+              "examples": {
+                "kt2": {
+                  "summary": "KT2 · Nhập 2 gói, thay UUID và mã quét trước lượt đầu",
+                  "value": {
+                    "transaction_id": "550e8400-e29b-41d4-a716-446655440000",
+                    "scan_code": "SW-SP013-BOX24",
+                    "scan_point_id": "SCAN-01",
+                    "movement_type": "IN",
+                    "quantity_packages": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replay đúng payload, trả giao dịch đã lưu và giữ nguyên tồn kho",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "message",
+                    "is_duplicate",
+                    "data"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Giao dịch đã được xử lý trước đó. Hệ thống không ghi trùng và không cập nhật tồn kho lần nữa."
+                    },
+                    "is_duplicate": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "transaction_id",
+                        "product_id",
+                        "product_name",
+                        "product_unit_id",
+                        "unit_name",
+                        "scan_code_snapshot",
+                        "scan_point_id",
+                        "user_id",
+                        "movement_type",
+                        "quantity_packages",
+                        "conversion_factor_snapshot",
+                        "quantity_base",
+                        "inventory_before",
+                        "inventory_after",
+                        "created_at"
+                      ],
+                      "properties": {
+                        "transaction_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "product_id": {
+                          "type": "string"
+                        },
+                        "product_name": {
+                          "type": "string"
+                        },
+                        "product_unit_id": {
+                          "type": "string"
+                        },
+                        "unit_name": {
+                          "type": "string"
+                        },
+                        "scan_code_snapshot": {
+                          "type": "string"
+                        },
+                        "scan_point_id": {
+                          "type": "string"
+                        },
+                        "user_id": {
+                          "type": "string"
+                        },
+                        "movement_type": {
+                          "type": "string",
+                          "enum": [
+                            "IN",
+                            "OUT"
+                          ]
+                        },
+                        "quantity_packages": {
+                          "type": "integer",
+                          "example": 2
+                        },
+                        "conversion_factor_snapshot": {
+                          "type": "integer",
+                          "example": 24
+                        },
+                        "quantity_base": {
+                          "type": "string",
+                          "example": "48"
+                        },
+                        "inventory_before": {
+                          "type": "string",
+                          "example": "100"
+                        },
+                        "inventory_after": {
+                          "type": "string",
+                          "example": "148"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Giao dịch mới đã được ghi nhận và tồn kho đã được cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "message",
+                    "is_duplicate",
+                    "data"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Giao dịch được tạo thành công."
+                    },
+                    "is_duplicate": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ],
+                      "example": false
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "transaction_id",
+                        "product_id",
+                        "product_name",
+                        "product_unit_id",
+                        "unit_name",
+                        "scan_code_snapshot",
+                        "scan_point_id",
+                        "user_id",
+                        "movement_type",
+                        "quantity_packages",
+                        "conversion_factor_snapshot",
+                        "quantity_base",
+                        "inventory_before",
+                        "inventory_after",
+                        "created_at"
+                      ],
+                      "properties": {
+                        "transaction_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "product_id": {
+                          "type": "string"
+                        },
+                        "product_name": {
+                          "type": "string"
+                        },
+                        "product_unit_id": {
+                          "type": "string"
+                        },
+                        "unit_name": {
+                          "type": "string"
+                        },
+                        "scan_code_snapshot": {
+                          "type": "string"
+                        },
+                        "scan_point_id": {
+                          "type": "string"
+                        },
+                        "user_id": {
+                          "type": "string"
+                        },
+                        "movement_type": {
+                          "type": "string",
+                          "enum": [
+                            "IN",
+                            "OUT"
+                          ]
+                        },
+                        "quantity_packages": {
+                          "type": "integer",
+                          "example": 2
+                        },
+                        "conversion_factor_snapshot": {
+                          "type": "integer",
+                          "example": 24
+                        },
+                        "quantity_base": {
+                          "type": "string",
+                          "example": "48"
+                        },
+                        "inventory_before": {
+                          "type": "string",
+                          "example": "100"
+                        },
+                        "inventory_after": {
+                          "type": "string",
+                          "example": "148"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid DTO"
+          },
+          "401": {
+            "description": "Bearer token required"
+          },
+          "403": {
+            "description": "Inactive/VIEWER account, missing or ambiguous assignment, spoofed/revoked point, disabled assigned point or unauthorized replay"
+          },
+          "404": {
+            "description": "Mã quét không tồn tại"
+          },
+          "409": {
+            "description": "UUID đã được dùng cho giao dịch có nội dung khác (kể cả sản phẩm khác), tồn không đủ, sản phẩm ngừng hoạt động hoặc dữ liệu tồn không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "message",
+                    "error",
+                    "statusCode"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Mã giao dịch đã được dùng cho một lượt nhập/xuất khác."
+                    },
+                    "error": {
+                      "type": "string",
+                      "example": "Conflict"
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 409
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected database error without sensitive details"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ghi nhận nhập / xuất kho · KT1, KT2",
+        "tags": [
+          "04 — Nhập / xuất kho"
+        ]
+      }
+    },
+    "/api/stock-movements/replay": {
+      "post": {
+        "description": "Dùng trong các collection KT2. Cần đúng STAFF đã thực hiện và còn quyền ở điểm quét gốc. UUID thiếu trả 404. Nội dung khác trả 409.",
+        "operationId": "StockMovementsController_replayExisting",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStockMovementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing movement replayed with no inventory write",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "message",
+                    "is_duplicate",
+                    "data"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Giao dịch đã được xử lý trước đó. Hệ thống không ghi trùng và không cập nhật tồn kho lần nữa."
+                    },
+                    "is_duplicate": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "example": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "transaction_id",
+                        "product_id",
+                        "product_name",
+                        "product_unit_id",
+                        "unit_name",
+                        "scan_code_snapshot",
+                        "scan_point_id",
+                        "user_id",
+                        "movement_type",
+                        "quantity_packages",
+                        "conversion_factor_snapshot",
+                        "quantity_base",
+                        "inventory_before",
+                        "inventory_after",
+                        "created_at"
+                      ],
+                      "properties": {
+                        "transaction_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "product_id": {
+                          "type": "string"
+                        },
+                        "product_name": {
+                          "type": "string"
+                        },
+                        "product_unit_id": {
+                          "type": "string"
+                        },
+                        "unit_name": {
+                          "type": "string"
+                        },
+                        "scan_code_snapshot": {
+                          "type": "string"
+                        },
+                        "scan_point_id": {
+                          "type": "string"
+                        },
+                        "user_id": {
+                          "type": "string"
+                        },
+                        "movement_type": {
+                          "type": "string",
+                          "enum": [
+                            "IN",
+                            "OUT"
+                          ]
+                        },
+                        "quantity_packages": {
+                          "type": "integer",
+                          "example": 2
+                        },
+                        "conversion_factor_snapshot": {
+                          "type": "integer",
+                          "example": 24
+                        },
+                        "quantity_base": {
+                          "type": "string",
+                          "example": "48"
+                        },
+                        "inventory_before": {
+                          "type": "string",
+                          "example": "100"
+                        },
+                        "inventory_after": {
+                          "type": "string",
+                          "example": "148"
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body"
+          },
+          "401": {
+            "description": "Bearer token required"
+          },
+          "403": {
+            "description": "Active STAFF and active scan-point access required"
+          },
+          "404": {
+            "description": "Transaction UUID does not exist"
+          },
+          "409": {
+            "description": "The UUID belongs to a transaction with different content or a different original user"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Phát lại giao dịch đã lưu theo UUID",
+        "tags": [
+          "04 — Nhập / xuất kho"
+        ]
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "description": "Dùng transactionId để tìm chính xác một giao dịch. Trong KT2, kiểm tra count = 1 và các trường số gói, tồn trước/sau sau mỗi lượt. Lọc thời gian lấy từ from đến trước to. Tên hiển thị lấy theo danh mục hiện tại, còn dữ liệu số lượng và mã quét lấy theo snapshot đã lưu.",
+        "operationId": "TransactionsController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "transactionId",
+            "required": false,
+            "in": "query",
+            "description": "Exact transaction UUID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "type": "string"
+            }
+          },
+          {
+            "name": "movementType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "IN",
+                "OUT"
+              ]
+            }
+          },
+          {
+            "name": "scanPointId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive ISO 8601 datetime with timezone; up to six fractional digits",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive ISO 8601 datetime with timezone; must be after from",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "count",
+                    "pagination"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "transaction_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "product_id": {
+                            "type": "string"
+                          },
+                          "product_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "product_unit_id": {
+                            "type": "string"
+                          },
+                          "unit_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "movement_type": {
+                            "type": "string",
+                            "enum": [
+                              "IN",
+                              "OUT"
+                            ]
+                          },
+                          "quantity_packages": {
+                            "type": "integer"
+                          },
+                          "conversion_factor_snapshot": {
+                            "type": "integer"
+                          },
+                          "quantity_base": {
+                            "type": "string"
+                          },
+                          "inventory_before": {
+                            "type": "string"
+                          },
+                          "inventory_after": {
+                            "type": "string"
+                          },
+                          "scan_code_snapshot": {
+                            "type": "string"
+                          },
+                          "scan_point_id": {
+                            "type": "string"
+                          },
+                          "point_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "user_id": {
+                            "type": "string"
+                          },
+                          "display_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query or from is not before to"
+          },
+          "401": {
+            "description": "Valid Bearer JWT required"
+          },
+          "403": {
+            "description": "Business account inactive or role not permitted"
+          },
+          "500": {
+            "description": "Safe unexpected database error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem lịch sử và tra cứu UUID",
+        "tags": [
+          "05 — Lịch sử giao dịch"
+        ]
+      }
+    },
+    "/api/dashboard": {
+      "get": {
+        "description": "Xem chỉ số, xu hướng và sản phẩm tồn thấp. Khoảng ngày UTC tính cả from và to. Số lượng được trả dưới dạng chuỗi thập phân.",
+        "operationId": "DashboardController_get",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive UTC date, YYYY-MM-DD",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive UTC date, YYYY-MM-DD",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "granularity",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "day",
+              "type": "string",
+              "enum": [
+                "day",
+                "month"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 5,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Summary, trends, paginated top products, latest five transactions, and up to five low-stock products.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "summary",
+                    "trends",
+                    "top",
+                    "latest",
+                    "low_stock"
+                  ],
+                  "properties": {
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "products": {
+                          "type": "object",
+                          "properties": {
+                            "total": {
+                              "type": "string"
+                            },
+                            "active": {
+                              "type": "string"
+                            },
+                            "inactive": {
+                              "type": "string"
+                            },
+                            "missing_inventory": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "inventory_totals": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "base_unit": {
+                                "type": "string"
+                              },
+                              "quantity_base": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "transactions": {
+                          "type": "object",
+                          "properties": {
+                            "IN": {
+                              "type": "string"
+                            },
+                            "OUT": {
+                              "type": "string"
+                            },
+                            "total": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "low_stock": {
+                          "type": "object",
+                          "properties": {
+                            "threshold": {
+                              "type": "string"
+                            },
+                            "product_count": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "trends": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "period_start": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "in_count": {
+                            "type": "string"
+                          },
+                          "out_count": {
+                            "type": "string"
+                          },
+                          "total_count": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "top": {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string"
+                              },
+                              "product_name": {
+                                "type": "string"
+                              },
+                              "base_unit": {
+                                "type": "string"
+                              },
+                              "transaction_count": {
+                                "type": "string"
+                              },
+                              "in_count": {
+                                "type": "string"
+                              },
+                              "out_count": {
+                                "type": "string"
+                              },
+                              "quantity_in_base": {
+                                "type": "string"
+                              },
+                              "quantity_out_base": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            },
+                            "totalPages": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "latest": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "transaction_id": {
+                            "type": "string"
+                          },
+                          "product_id": {
+                            "type": "string"
+                          },
+                          "product_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "movement_type": {
+                            "type": "string",
+                            "enum": [
+                              "IN",
+                              "OUT"
+                            ]
+                          },
+                          "quantity_packages": {
+                            "type": "integer"
+                          },
+                          "unit_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "point_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "low_stock": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "product_id": {
+                            "type": "string"
+                          },
+                          "product_name": {
+                            "type": "string"
+                          },
+                          "base_unit": {
+                            "type": "string"
+                          },
+                          "quantity_base": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query or date range"
+          },
+          "401": {
+            "description": "Bearer JWT required"
+          },
+          "403": {
+            "description": "Inactive account or role not permitted"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem tổng quan kho",
+        "tags": [
+          "03 — Quản lý tồn kho"
+        ]
+      }
+    },
+    "/api/users": {
+      "get": {
+        "description": "ADMIN lọc tài khoản nghiệp vụ theo vai trò, trạng thái hoặc từ khóa.",
+        "operationId": "UsersController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ADMIN",
+                "STAFF",
+                "VIEWER"
+              ]
+            }
+          },
+          {
+            "name": "isActive",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Filtered paginated users. user_id is a BIGINT string."
+          },
+          "400": {
+            "description": "Invalid input or unsupported fields"
+          },
+          "401": {
+            "description": "Valid JWT required"
+          },
+          "403": {
+            "description": "Active ADMIN required"
+          },
+          "409": {
+            "description": "Duplicate username/email or last active ADMIN"
+          },
+          "500": {
+            "description": "Failed to persist user"
+          },
+          "503": {
+            "description": "Database/Auth unavailable or provisioning outcome unknown"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem danh sách tài khoản",
+        "tags": [
+          "07 — Quản trị hệ thống"
+        ]
+      },
+      "post": {
+        "description": "ADMIN tạo danh tính Supabase Auth và hồ sơ nghiệp vụ đi kèm.",
+        "operationId": "UsersController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              },
+              "examples": {
+                "staff": {
+                  "summary": "Tài khoản STAFF",
+                  "value": {
+                    "username": "staff-demo",
+                    "display_name": "Nhân viên kho",
+                    "email": "staff@example.com",
+                    "role": "STAFF",
+                    "password": "<mật khẩu mới>",
+                    "is_active": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Auth identity and business user both confirmed"
+          },
+          "400": {
+            "description": "Invalid input or unsupported fields"
+          },
+          "401": {
+            "description": "Valid JWT required"
+          },
+          "403": {
+            "description": "Active ADMIN required"
+          },
+          "409": {
+            "description": "Duplicate username/email or last active ADMIN"
+          },
+          "500": {
+            "description": "Failed to persist user"
+          },
+          "503": {
+            "description": "Database/Auth unavailable or provisioning outcome unknown"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tạo tài khoản kho",
+        "tags": [
+          "07 — Quản trị hệ thống"
+        ]
+      }
+    },
+    "/api/users/{id}/scan-points": {
+      "get": {
+        "description": "ADMIN xem quyền đang hoạt động và quyền đã thu hồi theo user_id.",
+        "operationId": "UsersController_scanPoints",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive PostgreSQL BIGINT",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ data, count }; is_active is the grant status; scan_point_is_active is the point status. BIGINT IDs are strings."
+          },
+          "400": {
+            "description": "Invalid input or unsupported fields"
+          },
+          "401": {
+            "description": "Valid JWT required"
+          },
+          "403": {
+            "description": "Active ADMIN required"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "409": {
+            "description": "Duplicate username/email or last active ADMIN"
+          },
+          "500": {
+            "description": "Failed to persist user"
+          },
+          "503": {
+            "description": "Database/Auth unavailable or provisioning outcome unknown"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xem phân công của một tài khoản",
+        "tags": [
+          "06 — Điểm quét & phân công"
+        ]
+      },
+      "put": {
+        "description": "ADMIN gửi toàn bộ danh sách điểm được chọn. Chỉ nhận điểm đang hoạt động. Mảng rỗng thu hồi toàn bộ phân công.",
+        "operationId": "UsersController_replaceScanPoints",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive PostgreSQL BIGINT",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceScanPointAccessDto"
+              },
+              "examples": {
+                "assign": {
+                  "summary": "Phân công SCAN-01",
+                  "value": {
+                    "scan_point_ids": [
+                      "SCAN-01"
+                    ]
+                  }
+                },
+                "revoke": {
+                  "summary": "Thu hồi toàn bộ phân công",
+                  "value": {
+                    "scan_point_ids": []
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Committed grant list, including revoked grants"
+          },
+          "400": {
+            "description": "Invalid input or unsupported fields"
+          },
+          "401": {
+            "description": "Valid JWT required"
+          },
+          "403": {
+            "description": "Active ADMIN required"
+          },
+          "404": {
+            "description": "User or selected scan point not found"
+          },
+          "409": {
+            "description": "Duplicate username/email or last active ADMIN"
+          },
+          "500": {
+            "description": "Failed to persist user"
+          },
+          "503": {
+            "description": "Database/Auth unavailable or provisioning outcome unknown"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cập nhật phân công điểm quét",
+        "tags": [
+          "06 — Điểm quét & phân công"
+        ]
+      }
+    },
+    "/api/users/{id}": {
+      "patch": {
+        "description": "ADMIN chỉnh thông tin tài khoản. Email và danh tính Auth giữ nguyên. Hệ thống bảo vệ ADMIN đang hoạt động cuối cùng.",
+        "operationId": "UsersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive PostgreSQL BIGINT",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated business user"
+          },
+          "400": {
+            "description": "Invalid input or unsupported fields"
+          },
+          "401": {
+            "description": "Valid JWT required"
+          },
+          "403": {
+            "description": "Active ADMIN required"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "409": {
+            "description": "Duplicate username/email or last active ADMIN"
+          },
+          "500": {
+            "description": "Failed to persist user"
+          },
+          "503": {
+            "description": "Database/Auth unavailable or provisioning outcome unknown"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sửa hồ sơ, vai trò hoặc trạng thái",
+        "tags": [
+          "07 — Quản trị hệ thống"
+        ]
+      }
+    },
+    "/api/account": {
+      "get": {
+        "description": "Only own email and permitted business profile. Scan points use GET /scan-points/my.",
+        "operationId": "AccountController_profile",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ user_id, username, display_name, role, email }; no credentials or Auth metadata"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "403": {
+            "description": "Active business profile required"
+          },
+          "503": {
+            "description": "Auth unavailable; never retry a password mutation automatically"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Thông tin tài khoản của chính mình",
+        "tags": [
+          "01 — Xác thực & tài khoản"
+        ]
+      }
+    },
+    "/api/account/password": {
+      "patch": {
+        "description": "Server verifies current password with Supabase Auth, binds Auth UUID, updates password and requests global logout. Access JWTs may remain valid until expiry.",
+        "operationId": "AccountController_change",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ changed, requires_relogin, refresh_sessions_revoked }; logout acknowledgement is not proof all JWTs are revoked"
+          },
+          "400": {
+            "description": "Invalid password, mismatch, same password or provider policy rejection"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "403": {
+            "description": "Active business profile required"
+          },
+          "429": {
+            "description": "5 attempts per authenticated actor / 15 minutes; no concurrent requests"
+          },
+          "503": {
+            "description": "Auth unavailable; never retry a password mutation automatically"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Đổi mật khẩu của chính mình",
+        "tags": [
+          "01 — Xác thực & tài khoản"
+        ]
+      }
+    },
+    "/api/users/{id}/password": {
+      "patch": {
+        "description": "Positive BIGINT business ID, mapped server-side to Auth UUID. Active ADMIN rechecked under account lock. No profile/role/scan-point changes. Self-target must use /account/password.",
+        "operationId": "AdminPasswordController_reset",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive PostgreSQL BIGINT",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ changed: true, requires_relogin: false, refresh_sessions_revoked: false }; existing sessions not guaranteed revoked"
+          },
+          "400": {
+            "description": "Invalid password, ID or self-target"
+          },
+          "401": {
+            "description": "JWT required"
+          },
+          "403": {
+            "description": "Active ADMIN required"
+          },
+          "404": {
+            "description": "Business/Auth target not found"
+          },
+          "429": {
+            "description": "5 attempts per actor / 15 minutes, shared with self change"
+          },
+          "503": {
+            "description": "Auth/database unavailable or outcome unconfirmed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "ADMIN đặt lại mật khẩu người dùng",
+        "tags": [
+          "07 — Quản trị hệ thống"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Smart Warehouse API",
+    "description": "Dùng **Authorize** để nhập access token Supabase. Demo KT2 nằm ở mục **04 — Nhập / xuất kho**.",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "01 — Xác thực & tài khoản",
+      "description": "Kiểm tra hồ sơ và vai trò của phiên hiện tại."
+    },
+    {
+      "name": "02 — Danh mục sản phẩm",
+      "description": "Sản phẩm, đơn vị đóng gói, mã quét và hệ số quy đổi."
+    },
+    {
+      "name": "03 — Quản lý tồn kho",
+      "description": "Tồn hiện tại và các chỉ số tổng hợp của kho."
+    },
+    {
+      "name": "04 — Nhập / xuất kho",
+      "description": "Ghi nhận nhập/xuất và kiểm thử chống trùng UUID."
+    },
+    {
+      "name": "05 — Lịch sử giao dịch",
+      "description": "Lọc lịch sử và tra cứu giao dịch theo UUID."
+    },
+    {
+      "name": "06 — Điểm quét & phân công",
+      "description": "Điểm quét và quyền sử dụng của từng tài khoản."
+    },
+    {
+      "name": "07 — Quản trị hệ thống",
+      "description": "Quản lý tài khoản và kiểm tra tình trạng dịch vụ."
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "CreateProductDto": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "example": "SP013",
+            "maxLength": 20
+          },
+          "product_name": {
+            "type": "string",
+            "example": "Bút mực Hồng Hà",
+            "maxLength": 150
+          },
+          "base_unit": {
+            "type": "string",
+            "example": "cây",
+            "maxLength": 30
+          }
+        },
+        "required": [
+          "product_id",
+          "product_name",
+          "base_unit"
+        ]
+      },
+      "PatchProductDto": {
+        "type": "object",
+        "properties": {
+          "product_name": {
+            "type": "string",
+            "example": "Bút mực Hồng Hà",
+            "maxLength": 150
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": false
+          }
+        }
+      },
+      "CreateProductUnitDto": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "example": "SP013",
+            "maxLength": 20
+          },
+          "unit_name": {
+            "type": "string",
+            "example": "hộp",
+            "maxLength": 30
+          },
+          "conversion_factor": {
+            "type": "number",
+            "example": 20,
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "scan_code": {
+            "type": "string",
+            "example": "SW-SP013-20",
+            "maxLength": 80
+          },
+          "is_base_unit": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "product_id",
+          "unit_name",
+          "conversion_factor",
+          "scan_code",
+          "is_base_unit"
+        ]
+      },
+      "PatchProductUnitDto": {
+        "type": "object",
+        "properties": {
+          "unit_name": {
+            "type": "string",
+            "example": "Chiếc",
+            "maxLength": 30,
+            "description": "Renaming a base unit also updates products.base_unit"
+          },
+          "scan_code": {
+            "type": "string",
+            "example": "SW-SP001-BOX",
+            "maxLength": 80
+          },
+          "conversion_factor": {
+            "type": "number",
+            "example": 120,
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "CreateStockMovementDto": {
+        "type": "object",
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "scan_code": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "SW-SP013-BOX24"
+          },
+          "scan_point_id": {
+            "type": "string",
+            "maxLength": 20,
+            "example": "SCAN-01",
+            "description": "Optional for STAFF: resolved from the unique active assignment. If supplied it must match. ADMIN must explicitly hold the requested grant."
+          },
+          "movement_type": {
+            "type": "string",
+            "enum": [
+              "IN",
+              "OUT"
+            ],
+            "example": "OUT"
+          },
+          "quantity_packages": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "default": 1,
+            "description": "Number of scanned packaging units; omitted legacy requests mean 1."
+          }
+        },
+        "required": [
+          "transaction_id",
+          "scan_code",
+          "movement_type"
+        ]
+      },
+      "Object": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "STAFF",
+              "VIEWER"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 12,
+            "maxLength": 128
+          },
+          "is_active": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "email",
+          "role",
+          "password"
+        ]
+      },
+      "ReplaceScanPointAccessDto": {
+        "type": "object",
+        "properties": {
+          "scan_point_ids": {
+            "maxItems": 100,
+            "uniqueItems": true,
+            "description": "Complete selected scan point IDs. Empty array revokes every grant.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "scan_point_ids"
+        ]
+      },
+      "PatchUserDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMIN",
+              "STAFF",
+              "VIEWER"
+            ]
+          },
+          "is_active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "new_password": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 8,
+            "maxLength": 128,
+            "description": "Must also satisfy the configured Supabase Auth policy"
+          },
+          "confirm_password": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "current_password": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "new_password",
+          "confirm_password",
+          "current_password"
+        ]
+      },
+      "ResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "new_password": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 8,
+            "maxLength": 128,
+            "description": "Must also satisfy the configured Supabase Auth policy"
+          },
+          "confirm_password": {
+            "type": "string",
+            "writeOnly": true,
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "new_password",
+          "confirm_password"
+        ]
+      }
+    }
+  }
+}

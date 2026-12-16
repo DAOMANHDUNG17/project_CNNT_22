@@ -23,6 +23,12 @@ export class DatabaseService implements OnModuleDestroy {
     return this.client.begin(async (sql) => work((text, parameters = []) => sql.unsafe(text, parameters)));
   }
 
+  /** Whether a table/view exists, e.g. optional tables created by a later migration. */
+  async relationExists(name: string): Promise<boolean> {
+    const rows = await this.client.unsafe('SELECT to_regclass($1) IS NOT NULL AS ok', [name]);
+    return rows[0]?.ok === true;
+  }
+
   async checkHealth(): Promise<void> {
     await this.query('SELECT 1');
   }

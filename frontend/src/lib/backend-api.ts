@@ -1,8 +1,9 @@
 import { ApiError } from './api-types';
 import type { RequestOptions } from './api-types';
 import { supabase } from './supabase';
+import { monitoredFetch, startConnectionMonitor } from './connection';
 
-function apiBaseUrl() {
+export function apiBaseUrl() {
   const apiUrl = (import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? '' : 'http://localhost:3000/api')).replace(/\/$/, '');
   if (import.meta.env.PROD && !apiUrl) throw new Error('VITE_API_URL is required in production');
   return apiUrl;
@@ -13,8 +14,8 @@ export async function authorizedPut<T>(path: string, body: object): Promise<T> {
   if (error) throw new ApiError(503, 'AUTH_UNAVAILABLE', 'Không thể đọc phiên đăng nhập.');
   if (!data.session) throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Vui lòng đăng nhập.');
   const apiUrl = apiBaseUrl();
-  const response = await fetch(`${apiUrl}${path}`, {
-    method: 'PUT', headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  const response = await monitoredFetch(`${apiUrl}${path}`, {
+    method: 'PUT', write: true, headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   if (!response.ok) {
     const payload = await response.json().catch(() => null) as { message?: unknown } | null;
@@ -33,7 +34,7 @@ export async function authorizedGet<T>(path: string, options: RequestOptions = {
   if (!data.session) throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Vui lòng đăng nhập.');
 
   const apiUrl = apiBaseUrl();
-  const response = await fetch(`${apiUrl}${path}`, {
+  const response = await monitoredFetch(`${apiUrl}${path}`, {
     headers: { Authorization: `Bearer ${data.session.access_token}` },
     signal: options.signal,
   });
@@ -60,8 +61,8 @@ export async function authorizedPostWithStatus<T>(path: string, body: object): P
   if (!data.session) throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Vui lòng đăng nhập.');
 
   const apiUrl = apiBaseUrl();
-  const response = await fetch(`${apiUrl}${path}`, {
-    method: 'POST',
+  const response = await monitoredFetch(`${apiUrl}${path}`, {
+    method: 'POST', write: true,
     headers: {
       Authorization: `Bearer ${data.session.access_token}`,
       'Content-Type': 'application/json',
@@ -77,8 +78,10 @@ export async function authorizedPostWithStatus<T>(path: string, body: object): P
       'Base unit already exists for this product': 'BASE_UNIT_CONFLICT',
       'Base unit conversion factor must be 1': 'BASE_UNIT_FACTOR_INVALID',
       'Base unit name must match the product base unit': 'BASE_UNIT_NAME_INVALID',
+      'Scan point ID already exists': 'SCAN_POINT_ID_CONFLICT',
+      'Scan point name already exists': 'SCAN_POINT_NAME_CONFLICT',
     };
-    const payload = path === '/product-units' || path === '/stock-movements' || path === '/users' ? await response.json().catch(() => null) as { message?: unknown } | null : null;
+    const payload = path === '/product-units' || path === '/stock-movements' || path === '/users' || path === '/scan-points' ? await response.json().catch(() => null) as { message?: unknown } | null : null;
     if (path === '/users' && typeof payload?.message === 'string' && [409, 503].includes(response.status)) {
       throw new ApiError(response.status, 'USER_MANAGEMENT_ERROR', payload.message);
     }
@@ -92,7 +95,7 @@ export async function authorizedPostWithStatus<T>(path: string, body: object): P
     }
     throw new ApiError(response.status, unitCode ?? code, 'Không thể lưu dữ liệu.');
   }
-  return { status: response.status, data: (await response.json()) as T };
+  return { status: response.status, data: (response.status === 204 ? undefined : await response.json()) as T };
 }
 
 export async function authorizedPatch<T>(path: string, body: object): Promise<T> {
@@ -101,8 +104,8 @@ export async function authorizedPatch<T>(path: string, body: object): Promise<T>
   if (!data.session) throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Vui lòng đăng nhập.');
 
   const apiUrl = apiBaseUrl();
-  const response = await fetch(`${apiUrl}${path}`, {
-    method: 'PATCH',
+  const response = await monitoredFetch(`${apiUrl}${path}`, {
+    method: 'PATCH', write: true,
     headers: {
       Authorization: `Bearer ${data.session.access_token}`,
       'Content-Type': 'application/json',
@@ -146,3 +149,31 @@ export async function authorizedPatch<T>(path: string, body: object): Promise<T>
   }
   return (await response.json()) as T;
 }
+
+export async function authorizedDelete<T>(path: string): Promise<T> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw new ApiError(503, 'AUTH_UNAVAILABLE', 'Không thể đọc phiên đăng nhập.');
+  if (!data.session) throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Vui lòng đăng nhập.');
+
+  const response = await monitoredFetch(`${apiBaseUrl()}${path}`, {
+    method: 'DELETE', write: true,
+    headers: { Authorization: `Bearer ${data.session.access_token}` },
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null) as { message?: unknown } | null;
+    // User management returns Vietnamese, user-safe messages (self-delete, last ADMIN, has transactions…).
+    if (path.startsWith('/users/') && typeof payload?.message === 'string' && [400, 404, 409, 503].includes(response.status)) {
+      throw new ApiError(response.status, 'USER_MANAGEMENT_ERROR', payload.message);
+    }
+    const code = response.status === 400 ? 'INVALID_BODY'
+      : response.status === 401 ? 'AUTHENTICATION_REQUIRED'
+        : response.status === 403 ? 'FORBIDDEN'
+          : response.status === 404 ? 'RESOURCE_NOT_FOUND'
+            : response.status === 409 ? 'RESOURCE_CONFLICT' : 'REQUEST_FAILED';
+    throw new ApiError(response.status, code, 'Không thể xóa dữ liệu.');
+  }
+  return (await response.json()) as T;
+}
+
+// Start watching connectivity as soon as the API client is loaded.
+try { startConnectionMonitor(apiBaseUrl()); } catch { /* missing API URL is reported by the first request */ }

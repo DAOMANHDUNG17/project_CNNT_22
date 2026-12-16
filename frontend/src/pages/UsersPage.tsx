@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Alert, App, Avatar, Button, Card, Checkbox, Form, Input, Modal, Popconfirm, Select, Space, Tag } from 'antd';
-import { PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
-import { createDatabaseUser, listDatabaseUsers, updateDatabaseUser } from '../lib/users-api';
+import { DeleteOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
+import { createDatabaseUser, deleteDatabaseUser, listDatabaseUsers, updateDatabaseUser } from '../lib/users-api';
 import type { CreateManagedUser, ManagedRole, ManagedUser, PatchManagedUser } from '../lib/users-api';
 import { useAuth } from '../auth/AuthProvider';
 import { useDebounced, useMutation, useResource } from '../hooks/useResource';
@@ -82,6 +82,15 @@ export default function UsersPage() {
       });
     }
   }
+  async function remove(target: ManagedUser) {
+    let authRemoved = true;
+    await mutation.run(async () => { authRemoved = (await deleteDatabaseUser(target.user_id)).meta.auth_removed; },
+      `Đã xóa người dùng ${target.display_name}.`, () => {
+        if (!authRemoved) message.warning('Hồ sơ đã xóa nhưng tài khoản đăng nhập Supabase chưa xóa được. Email này có thể chưa dùng lại được ngay; hãy kiểm tra trong Supabase.');
+        if (resource.data?.data.length === 1 && paging.page > 1) setPaging(current => ({ ...current, page: current.page - 1 }));
+        resource.reload();
+      });
+  }
   const close = () => { if (!mutation.busy) { form.resetFields(); setEditing(undefined); } };
   return <div className="page-enter">
     <PageHeading title="Quản lý người dùng" action={<Space wrap><RefreshButton onClick={resource.reload} loading={resource.loading} />
@@ -103,7 +112,12 @@ export default function UsersPage() {
           }}>Đặt lại mật khẩu</Button>}
           <Popconfirm title={row.is_active ? 'Khóa tài khoản?' : 'Mở khóa tài khoản?'} description="Quyền truy cập sẽ áp dụng từ yêu cầu tiếp theo." onConfirm={() => mutation.run(() => updateDatabaseUser(row.user_id, { is_active: !row.is_active }), 'Đã cập nhật trạng thái.', () => afterSelf(row.user_id))}>
             <Button size="small" danger={row.is_active} disabled={mutation.busy}>{row.is_active ? 'Khóa' : 'Mở khóa'}</Button>
-          </Popconfirm></Space> },
+          </Popconfirm>
+          {principal?.role === 'ADMIN' && row.user_id !== String(principal.user_id) && <Popconfirm title={`Xóa người dùng ${row.display_name}?`} okText="Xóa" cancelText="Hủy" okButtonProps={{ danger: true }}
+            description={<span style={{ display: 'block', maxWidth: 320 }}>Xóa vĩnh viễn hồ sơ, quyền điểm quét và tài khoản đăng nhập. Không thể hoàn tác. Người đã có giao dịch nhập/xuất sẽ không xóa được (hãy dùng Khóa).</span>}
+            onConfirm={() => remove(row)}>
+            <Button size="small" danger icon={<DeleteOutlined aria-hidden />} disabled={mutation.busy}>Xóa</Button>
+          </Popconfirm>}</Space> },
       ]} /></Card>
     <Modal title={editing ? 'Sửa người dùng' : 'Thêm người dùng'} open={editing !== undefined} forceRender footer={null} closable={!mutation.busy} maskClosable={!mutation.busy} onCancel={close}>
       <Form name="user-editor" form={form} layout="vertical" requiredMark={false} onFinish={values => { void save(values); }} disabled={mutation.busy}>

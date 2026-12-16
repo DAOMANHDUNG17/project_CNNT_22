@@ -93,7 +93,8 @@ test('history errors and invalid UUID never fall back to mock data', async ({ pa
   await session(page, 'STAFF');
   await page.route('**/api/transactions**', route => route.fulfill({ status: 500, json: { message: 'Unavailable' } }));
   await page.goto('/transactions');
-  await expect(page.getByRole('alert')).toBeVisible();
+  // The page's own error notice; the connection toast (also role=alert) may appear when /health is unreachable.
+  await expect(page.getByRole('alert').filter({ hasText: 'Không thể hoàn tất yêu cầu' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Current Product' })).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Tìm UUID giao dịch' }).fill('bad');
   await expect(page.getByText('Nhập UUID hợp lệ gồm 36 ký tự để tìm chính xác giao dịch.')).toBeVisible();

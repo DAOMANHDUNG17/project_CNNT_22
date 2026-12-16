@@ -1,0 +1,27 @@
+sequenceDiagram
+    actor U as Người vận hành
+    participant F as Form và sessionStorage
+    participant A as NestJS API
+    participant D as PostgreSQL
+    U->>F: Xác nhận lượt nhập hoặc xuất
+    F->>F: Giữ UUID và payload theo người dùng, theo chiều
+    alt E1 mất kết nối trước khi request tới API
+        F-->>U: Báo lỗi kết nối và giữ lượt chờ
+        Note over A,D: PostgreSQL chưa ghi giao dịch
+    else E2 Backend đã xử lý, trình duyệt mất phản hồi
+        F->>A: POST với UUID gốc
+        A->>D: Ghi tồn và lịch sử, COMMIT
+        A--xF: Phản hồi không đến form
+        F-->>U: Báo lỗi kết nối và giữ lượt chờ
+    end
+    U->>F: Khôi phục mạng và bấm Thử lại
+    F->>A: POST cùng UUID và cùng payload
+    A->>D: Kiểm quyền hiện tại và tra UUID
+    alt E1 UUID chưa có
+        A->>D: Ghi một lần và COMMIT
+        A-->>F: 201, is_duplicate false
+    else E2 UUID đã có và nội dung khớp
+        D-->>A: Bản ghi cũ
+        A-->>F: 200, is_duplicate true
+    end
+    F->>F: Xóa lượt chờ sau kết quả xác nhận

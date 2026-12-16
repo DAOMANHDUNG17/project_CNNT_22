@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Alert, App, Button, Card, Descriptions, Input, InputNumber, Space, Spin, Tabs, Typography } from 'antd';
 import { useAuth } from '../auth/AuthProvider';
 import { ErrorNotice, ExactNumber, PageHeading, RefreshButton } from '../components/Common';
@@ -157,7 +158,12 @@ function StockInPanel() {
 
 export default function MovementPage() {
   const { user } = useAuth();
-  const [tab, setTab] = useState('in');
+  // ?tab=out|kt2 only picks the opening tab (used by the reconnect notice); switching tabs stays local.
+  const [params] = useSearchParams();
+  const requested = params.get('tab');
+  const linked = requested === 'out' || (requested === 'kt2' && user?.role === 'ADMIN') ? requested : null;
+  const [tab, setTab] = useState(linked ?? 'in');
+  useEffect(() => { if (linked) setTab(linked); }, [linked, params]);
   return <div className="page-enter">
     <PageHeading title="Quản lý nhập/xuất kho" />
     <Tabs activeKey={tab} onChange={setTab} items={[

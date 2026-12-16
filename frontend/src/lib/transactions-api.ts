@@ -27,3 +27,23 @@ export function historyDateRange(startDay: string, endDayExclusive: string): Pic
     to: new Date(`${endDayExclusive}T00:00:00+07:00`).toISOString(),
   };
 }
+
+export const EXPORT_ROW_LIMIT = 50_000;
+
+/**
+ * Loads every transaction matching the filters (100 per request, the backend maximum).
+ * An open-ended range is pinned to "now" so rows recorded during the export cannot shift pages.
+ */
+export async function listAllDatabaseTransactions(query: Omit<TransactionsQuery, 'page' | 'limit'>, options: RequestOptions = {},
+  onProgress?: (loaded: number, total: number) => void): Promise<DatabaseTransaction[]> {
+  const pinned = { ...query, to: query.to ?? new Date().toISOString() };
+  const rows = new Map<string, DatabaseTransaction>();
+  for (let page = 1; ; page += 1) {
+    const result = await listDatabaseTransactions({ ...pinned, page, limit: 100 }, options);
+    if (result.count > EXPORT_ROW_LIMIT) throw new Error(`EXPORT_TOO_LARGE:${result.count}`);
+    for (const row of result.data) rows.set(row.transaction_id, row);
+    onProgress?.(rows.size, result.count);
+    if (page >= result.pagination.totalPages || result.data.length === 0) break;
+  }
+  return [...rows.values()];
+}

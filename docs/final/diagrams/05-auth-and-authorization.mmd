@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor U as Người dùng
+    participant F as Trình duyệt React
+    participant S as Supabase Auth
+    participant A as NestJS AuthGuard và RolesGuard
+    participant D as PostgreSQL
+    U->>F: Nhập email và mật khẩu
+    F->>S: signInWithPassword qua HTTPS
+    S-->>F: Phiên và access token nếu đăng nhập thành công
+    F->>A: GET /api/auth/me với Bearer JWT
+    opt Khi cần lấy khóa xác minh
+        A->>S: Đọc JWKS
+    end
+    A->>A: Kiểm chữ ký, issuer, audience, hạn và sub
+    A->>D: Đọc hồ sơ public.users theo auth_user_id
+    A-->>F: Hồ sơ và role hoặc lỗi truy cập
+    F->>A: Gọi API nghiệp vụ với Bearer JWT
+    A->>D: Đọc lại hồ sơ và kiểm role của route
+    opt STAFF ghi kho
+        A->>D: Kiểm điểm và phân công đang hoạt động trong transaction
+    end
+    A-->>F: Kết quả nghiệp vụ hoặc 401 / 403

@@ -173,3 +173,7 @@ h1, h2, h3 { color: var(--sw-heading); }
   .login-form-side { padding: 36px 24px; }
   .login-form-wrap h2 { font-size: 30px; letter-spacing: -.8px; margin-bottom: 8px; }
 }
+
+
+/* Audit log: failed / denied entries stand out. */
+.audit-row-alert > td { background: #fff7f5; }

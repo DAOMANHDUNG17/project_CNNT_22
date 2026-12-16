@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Avatar, Breadcrumb, Button, Drawer, Dropdown, Layout, Menu, Space, Tooltip } from 'antd';
 import { AppstoreOutlined, ArrowRightOutlined, HomeOutlined, DatabaseOutlined, DownOutlined,
   EnvironmentOutlined, HistoryOutlined, LogoutOutlined, MenuUnfoldOutlined, ReloadOutlined,
-  ScanOutlined, SettingOutlined, TeamOutlined } from '@ant-design/icons';
+  ScanOutlined, SettingOutlined, TeamOutlined, AuditOutlined } from '@ant-design/icons';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useMutation } from '../hooks/useResource';
@@ -10,6 +10,7 @@ import { roleLabels } from '../lib/format';
 import { errorMessage } from '../lib/format';
 import { useAssignedScanPoints } from '../hooks/useAssignedScanPoints';
 import { AssignedScanPointsProvider } from '../components/AssignedScanPointsProvider';
+import { ConnectionBanner } from '../components/ConnectionBanner';
 
 export function AppLayout() {
   return <AssignedScanPointsProvider><AppLayoutContent /></AssignedScanPointsProvider>;
@@ -35,6 +36,7 @@ function AppLayoutContent() {
     ...(user?.role === 'ADMIN' || user?.role === 'STAFF' ? [{ key: '/stock-movement', icon: <ScanOutlined />, label: 'Quản lý nhập/xuất kho' }] : []),
     ...(user?.role === 'ADMIN' ? [{ key: '/scan-points', icon: <EnvironmentOutlined />, label: 'Quản lý điểm quét' }] : []),
     ...(user?.role === 'ADMIN' ? [{ key: '/users', icon: <TeamOutlined />, label: 'Quản lý người dùng' }] : []),
+    ...(user?.role === 'ADMIN' ? [{ key: '/audit-logs', icon: <AuditOutlined />, label: 'Nhật ký hệ thống' }] : []),
   ];
   const selected = menu.find(item => item.key === '/' ? location.pathname === '/' : location.pathname.startsWith(item.key));
   const navigation = <div className="sidebar-inner">
@@ -75,7 +77,7 @@ function AppLayoutContent() {
         </Dropdown></span>
       </Space>
     </header>
-      <main id="main-content" className="main-content" tabIndex={-1}><Outlet /></main>
+      <main id="main-content" className="main-content" tabIndex={-1}><ConnectionBanner /><Outlet /></main>
       <footer className="app-footer"><span>Smart Warehouse</span><span>Quản lý kho văn phòng phẩm</span><Link to="/transactions">Lịch sử hoạt động <ArrowRightOutlined /></Link></footer>
     </Layout>
   </Layout>;

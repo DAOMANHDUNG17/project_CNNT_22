@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { apiTags } from '../api-docs';
 import { AuthGuard } from '../auth/auth.guard';
@@ -62,4 +62,10 @@ export class UsersController {
   @ApiOkResponse({ description: 'Updated business user' })
   @ApiResponse({ status: 404, description: 'User not found' })
   update(@Param() params: UserIdDto, @Body() dto: PatchUserDto, @CurrentUser() actor: BusinessUser) { return this.service.update(params.id, dto, actor); }
+  @Delete(':id')
+  @ApiTags(apiTags.administration)
+  @ApiOperation({ summary: 'Xóa người dùng', description: 'Chỉ ADMIN. Xóa hồ sơ, quyền điểm quét và tài khoản Supabase Auth. Không xóa được chính mình, ADMIN hoạt động cuối cùng hoặc người đã có giao dịch nhập/xuất (hãy khóa tài khoản thay vì xóa).' })
+  @ApiOkResponse({ description: 'Deleted user; meta.auth_removed=false means the Auth identity needs manual cleanup' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  remove(@Param() params: UserIdDto, @CurrentUser() actor: BusinessUser) { return this.service.remove(params.id, actor); }
 }

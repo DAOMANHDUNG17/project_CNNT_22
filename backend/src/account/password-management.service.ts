@@ -4,12 +4,13 @@ import { DatabaseService } from '../database/database.service';
 import { SupabaseAdminService } from '../users/supabase-admin.service';
 import { PasswordAttemptsService } from './password-attempts.service';
 import { ChangePasswordDto, ResetPasswordDto } from './password.dto';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class PasswordManagementService {
   private readonly logger = new Logger(PasswordManagementService.name);
   constructor(private readonly database: DatabaseService, private readonly auth: SupabaseAdminService,
-    private readonly attempts: PasswordAttemptsService) {}
+    private readonly attempts: PasswordAttemptsService, private readonly auditLog: AuditService) {}
 
   async profile(actor: BusinessUser, token: string) {
     const identity = await this.auth.passwordIdentity(token, actor.auth_user_id);
@@ -21,8 +22,18 @@ export class PasswordManagementService {
     if (dto.new_password !== dto.confirm_password) throw new BadRequestException('Xác nhận mật khẩu mới không khớp.');
   }
 
-  private audit(actor: BusinessUser, target: string, result: string) {
+  private audit(actor: BusinessUser, target: string, result: string, error?: unknown) {
     this.logger.log(JSON.stringify({ actor: String(actor.user_id), target, time: new Date().toISOString(), result }));
+    // Never record passwords; only who, whose account, outcome and the user-safe reason.
+    const self = target === String(actor.user_id);
+    const ok = !result.startsWith('failed');
+    const reason = error instanceof HttpException ? (() => { const r = error.getResponse() as { message?: unknown } | string;
+      return typeof r === 'string' ? r : typeof r?.message === 'string' ? r.message : error.message; })() : undefined;
+    void (async () => {
+      const label = self ? actor.username : await this.auditLog.userLabel(target);
+      await this.auditLog.recordSafely({ action: self ? 'PASSWORD_CHANGE' : 'PASSWORD_RESET', result: ok ? 'SUCCESS' : 'FAILURE', actor,
+        target: { type: 'USER', id: target, label }, details: { outcome: result, ...(reason ? { reason } : {}) } });
+    })();
   }
 
   async change(actor: BusinessUser, token: string, dto: ChangePasswordDto) {
@@ -33,7 +44,7 @@ export class PasswordManagementService {
         const result = await this.auth.changeOwnPassword(token, actor.auth_user_id, dto.current_password, dto.new_password);
         this.audit(actor, String(actor.user_id), result.refresh_sessions_revoked ? 'changed_logout_acknowledged' : 'changed_logout_unconfirmed');
         return { changed: true, requires_relogin: true, ...result };
-      } catch (error) { this.audit(actor, String(actor.user_id), 'failed_or_unconfirmed'); this.failure(error); }
+      } catch (error) { this.audit(actor, String(actor.user_id), 'failed_or_unconfirmed', error); this.failure(error); }
     });
   }
 
@@ -58,7 +69,7 @@ export class PasswordManagementService {
           this.audit(actor, id, 'reset');
           return { changed: true, requires_relogin: false, refresh_sessions_revoked: false };
         });
-      } catch (error) { this.audit(actor, id, 'failed_or_unconfirmed'); this.failure(error); }
+      } catch (error) { this.audit(actor, id, 'failed_or_unconfirmed', error); this.failure(error); }
     });
   }
 

@@ -1,20 +1,32 @@
 import { useCallback, useState } from 'react';
 import { Alert, App, Button, Card, DatePicker, Descriptions, Drawer, Input, Select, Space, Typography } from 'antd';
+import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
-import { CopyOutlined, SearchOutlined } from '@ant-design/icons';
+import { CopyOutlined, FileExcelOutlined, SearchOutlined } from '@ant-design/icons';
 import { listDatabaseScanPoints } from '../lib/scan-points-api';
-import { historyDateRange, listDatabaseTransactions } from '../lib/transactions-api';
+import { EXPORT_ROW_LIMIT, historyDateRange, listAllDatabaseTransactions, listDatabaseTransactions } from '../lib/transactions-api';
 import type { TransactionsQuery } from '../lib/transactions-api';
 import type { DatabaseTransaction } from '../lib/api-types';
 import { useDebounced, useResource } from '../hooks/useResource';
-import { integer, timestamp } from '../lib/format';
+import { errorMessage, integer, timestamp } from '../lib/format';
+import { useAuth } from '../auth/AuthProvider';
 import { DataTable, ErrorNotice, MovementTag, PageHeading, RefreshButton } from '../components/Common';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const description = (value: string | null) => value ?? 'Thiếu thông tin liên kết';
+const rangePresets: Array<{ label: string; value: () => [Dayjs, Dayjs] }> = [
+  { label: 'Hôm nay', value: () => [dayjs().startOf('day'), dayjs().startOf('day')] },
+  { label: 'Hôm qua', value: () => [dayjs().subtract(1, 'day').startOf('day'), dayjs().subtract(1, 'day').startOf('day')] },
+  { label: '7 ngày gần nhất', value: () => [dayjs().subtract(6, 'day').startOf('day'), dayjs().startOf('day')] },
+  { label: 'Tháng này', value: () => [dayjs().startOf('month'), dayjs().startOf('day')] },
+  { label: 'Tháng trước', value: () => [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month').startOf('day')] },
+];
 
 export default function TransactionsPage() {
   const { message } = App.useApp();
+  const { user } = useAuth();
+  const [exporting, setExporting] = useState<string>();
+  const canExport = user?.role === 'ADMIN' || user?.role === 'STAFF';
   const [query, setQuery] = useState<TransactionsQuery>({ page: 1, limit: 20 });
   const settled = useDebounced(query);
   const [dates, setDates] = useState<[Dayjs | null, Dayjs | null] | null>(null);
@@ -31,16 +43,48 @@ export default function TransactionsPage() {
     try { await navigator.clipboard.writeText(value); message.success('Đã sao chép đầy đủ UUID.'); }
     catch { message.error('Không thể sao chép UUID. Vui lòng chọn và sao chép mã trong chi tiết.'); }
   }
+  async function exportExcel() {
+    if (!canExport) return;
+    if (!validUuid) { message.warning('UUID chưa hợp lệ nên không thể xuất Excel.'); return; }
+    const filters: string[] = [];
+    if (uuid) filters.push(`UUID ${uuid}`);
+    const productId = settled.productId?.trim();
+    if (productId) filters.push(`Mã SP ${productId}`);
+    if (settled.movementType) filters.push(settled.movementType === 'IN' ? 'Chỉ nhập kho' : 'Chỉ xuất kho');
+    if (settled.scanPointId) {
+      const point = points.data?.data.find(item => item.scan_point_id === settled.scanPointId);
+      filters.push(`Điểm quét ${settled.scanPointId}${point ? ` · ${point.point_name}` : ''}`);
+    }
+    const [start, end] = dates?.[0] && dates[1] ? [dates[0], dates[1]] : [null, null];
+    const sameDay = !!start && !!end && start.isSame(end, 'day');
+    const period = start && end ? (sameDay ? `Ngày ${start.format('DD/MM/YYYY')}` : `${start.format('DD/MM/YYYY')} – ${end.format('DD/MM/YYYY')}`) : 'Toàn bộ thời gian';
+    const fileSuffix = start && end ? (sameDay ? start.format('YYYYMMDD') : `${start.format('YYYYMMDD')}-${end.format('YYYYMMDD')}`) : 'tat-ca';
+    setExporting('Đang tải dữ liệu…');
+    try {
+      const rows = await listAllDatabaseTransactions({
+        transactionId: uuid || undefined, productId: productId || undefined, movementType: settled.movementType,
+        scanPointId: settled.scanPointId, from: settled.from, to: settled.to,
+      }, {}, (loaded, total) => setExporting(`Đang tải ${loaded.toLocaleString('vi-VN')}/${total.toLocaleString('vi-VN')}…`));
+      if (!rows.length) { message.info('Không có giao dịch phù hợp để xuất.'); return; }
+      setExporting('Đang tạo file…');
+      const { exportTransactionsExcel } = await import('../lib/excel-export');
+      await exportTransactionsExcel(rows, { exportedBy: user?.display_name, period, filters, fileSuffix });
+      message.success(`Đã xuất ${rows.length.toLocaleString('vi-VN')} giao dịch ra file Excel.`);
+    } catch (error) {
+      const tooLarge = error instanceof Error && error.message.startsWith('EXPORT_TOO_LARGE:');
+      message.error(tooLarge ? `Quá nhiều giao dịch (trên ${EXPORT_ROW_LIMIT.toLocaleString('vi-VN')}). Hãy chọn khoảng ngày ngắn hơn.` : errorMessage(error));
+    } finally { setExporting(undefined); }
+  }
   const missingDescriptions = list.data?.data.some(row => [row.product_name, row.unit_name, row.point_name, row.display_name].includes(null));
 
-  return <div className="page-enter"><PageHeading title="Giao dịch" action={<RefreshButton onClick={list.reload} loading={list.loading} />} />
+  return <div className="page-enter"><PageHeading title="Giao dịch" action={<Space wrap>{canExport && <Button type="primary" icon={<FileExcelOutlined />} loading={!!exporting} onClick={() => { void exportExcel(); }}>{exporting ?? 'Xuất'}</Button>}<RefreshButton onClick={list.reload} loading={list.loading} /></Space>} />
     <Card className="content-card"><div className="table-toolbar">
       <Space wrap>
         <Input aria-label="Tìm UUID giao dịch" maxLength={36} prefix={<SearchOutlined />} placeholder="UUID giao dịch chính xác" allowClear value={query.transactionId ?? ''} status={validUuid ? '' : 'error'} onChange={event => filter({ transactionId: event.target.value })} style={{ width: 310 }} />
         <Input aria-label="Lọc mã sản phẩm" maxLength={20} placeholder="Mã sản phẩm chính xác" allowClear value={query.productId ?? ''} onChange={event => filter({ productId: event.target.value })} style={{ width: 220 }} />
         <Select aria-label="Loại giao dịch" placeholder="Mọi loại giao dịch" allowClear value={query.movementType} style={{ minWidth: 170 }} options={[{ value: 'IN', label: 'Nhập kho' }, { value: 'OUT', label: 'Xuất kho' }]} onChange={value => filter({ movementType: value })} />
         <Select aria-label="Lọc điểm quét" placeholder="Mọi điểm quét" value={query.scanPointId} loading={points.loading} allowClear style={{ minWidth: 200 }} options={points.data?.data.map(point => ({ value: point.scan_point_id, label: `${point.scan_point_id} · ${point.point_name}` }))} onChange={value => filter({ scanPointId: value })} />
-        <DatePicker.RangePicker aria-label="Khoảng ngày UTC+7" value={dates} format="DD/MM/YYYY" placeholder={['Từ ngày (UTC+7)', 'Đến hết ngày (UTC+7)']} onChange={value => {
+        <DatePicker.RangePicker aria-label="Khoảng ngày UTC+7" value={dates} format="DD/MM/YYYY" presets={rangePresets} placeholder={['Từ ngày (UTC+7)', 'Đến hết ngày (UTC+7)']} onChange={value => {
           setDates(value);
           filter(value?.[0] && value[1] ? historyDateRange(value[0].format('YYYY-MM-DD'), value[1].add(1, 'day').format('YYYY-MM-DD')) : { from: undefined, to: undefined });
         }} />

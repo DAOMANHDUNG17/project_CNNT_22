@@ -20,7 +20,7 @@ describe('createDatabaseProduct', () => {
 
     await expect(createDatabaseProduct(product)).resolves.toEqual({ data: product });
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/products$/), {
-      method: 'POST',
+      method: 'POST', signal: expect.any(AbortSignal),
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(product),
     });
@@ -53,7 +53,7 @@ describe('updateDatabaseProduct', () => {
 
     await expect(updateDatabaseProduct('SP013', { product_name: updated.product_name })).resolves.toEqual({ data: updated });
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/products\/SP013$/), {
-      method: 'PATCH',
+      method: 'PATCH', signal: expect.any(AbortSignal),
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ product_name: updated.product_name }),
     });

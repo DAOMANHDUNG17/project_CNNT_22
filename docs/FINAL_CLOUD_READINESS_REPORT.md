@@ -1,5 +1,7 @@
 # Smart Warehouse · Final Cloud Readiness
 
+> **Cập nhật 28/11/2026.** Vercel trả `200` cho trang chính, deep link và Swagger. Render Health trả `200 / connected`; API thiếu JWT trả `401` và preflight từ Vercel trả `204`. Swagger Render có 23 operations khớp source Local. Đây là kết quả smoke của deployment demo. Compatibility gate Supabase QA và phạm vi hardening production còn mở. [Đối chiếu Cloud](final/PROJECT_TECHNICAL_REVIEW.md#xác-minh-cloud-ngày-28112026)
+
 > **Báo cáo lịch sử MASTER TASK, đã được thay phạm vi ngày 25/11/2026.** Candidate Auth/private schema mô tả bên dưới đã được lưu riêng và loại khỏi source demo. Trạng thái hiện tại nằm ở [Demo Readiness](DEMO_READINESS_REPORT.md), không còn bắt buộc xây Supabase QA đầy đủ để xét demo riêng tư có kiểm soát. Kết luận BLOCKED dưới đây vẫn áp dụng cho kế hoạch vận hành công khai/hardening đầy đủ trước đó.
 
 **MASTER TASK · 25/11/2026 · BLOCKED**

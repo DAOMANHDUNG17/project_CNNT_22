@@ -19,7 +19,7 @@ describe('stock IN client', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect((await createStockIn(payload)).data).toEqual(data);
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/stock-movements$/), {
-      method: 'POST', headers: { Authorization: 'Bearer session-token', 'Content-Type': 'application/json' },
+      method: 'POST', signal: expect.any(AbortSignal), headers: { Authorization: 'Bearer session-token', 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
   });
@@ -56,7 +56,7 @@ describe('stock OUT client', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect((await createStockOut(out)).data).toEqual(data);
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/stock-movements$/), {
-      method: 'POST', headers: { Authorization: 'Bearer session-token', 'Content-Type': 'application/json' },
+      method: 'POST', signal: expect.any(AbortSignal), headers: { Authorization: 'Bearer session-token', 'Content-Type': 'application/json' },
       body: JSON.stringify(out),
     });
     expect(Object.keys(out).sort()).toEqual(['movement_type', 'scan_code', 'scan_point_id', 'transaction_id']);

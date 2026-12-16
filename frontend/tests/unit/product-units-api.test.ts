@@ -28,7 +28,7 @@ describe('product units API', () => {
     await expect(createDatabaseProductUnit(body)).resolves.toEqual({ data: unit });
     await expect(listDatabaseProductUnits()).resolves.toEqual({ data: [unit], count: 1 });
     expect(fetchMock).toHaveBeenNthCalledWith(1, expect.stringMatching(/\/product-units$/), {
-      method: 'POST',
+      method: 'POST', signal: expect.any(AbortSignal),
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
@@ -60,7 +60,7 @@ describe('product units API', () => {
     vi.stubGlobal('fetch', fetchMock);
     await expect(updateDatabaseProductUnit(unit.product_unit_id, { unit_name: 'hộp' })).resolves.toEqual({ data: unit });
     expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/product-units\/9007199254740993$/), {
-      method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      method: 'PATCH', signal: expect.any(AbortSignal), headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ unit_name: 'hộp' }),
     });
   });

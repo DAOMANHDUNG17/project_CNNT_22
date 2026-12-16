@@ -40,6 +40,8 @@ const errors: Record<string, string> = {
   UNSAFE_UNIT_CHANGE: 'Không thể đổi đơn vị đang sử dụng. Hãy tạo đơn vị và mã quét mới.',
   RESOURCE_CONFLICT: 'Mã hoặc tên này đã tồn tại.',
   PRODUCT_ID_CONFLICT: 'Mã sản phẩm đã tồn tại. Vui lòng chọn mã khác.',
+  SCAN_POINT_ID_CONFLICT: 'Mã điểm quét đã tồn tại. Vui lòng chọn mã khác.',
+  SCAN_POINT_NAME_CONFLICT: 'Tên điểm quét đã tồn tại. Vui lòng đặt tên khác.',
   SCAN_CODE_CONFLICT: 'Mã quét đã tồn tại. Vui lòng nhập mã khác.',
   UNIT_NAME_CONFLICT: 'Tên đơn vị đã tồn tại cho sản phẩm này.',
   BASE_UNIT_CONFLICT: 'Sản phẩm đã có đơn vị cơ sở.',

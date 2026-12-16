@@ -4,6 +4,7 @@ import { ApiError } from '../lib/api-types';
 import type { Identity } from '../lib/api-types';
 import { authorizedGet } from '../lib/backend-api';
 import { supabase } from '../lib/supabase';
+import { reportLoginFailed, reportSession } from '../lib/audit-api';
 
 interface AuthState {
   user: Identity | null;
@@ -52,11 +53,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(email: string, password: string) {
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-    if (signInError) throw new ApiError(signInError.status ?? 401, 'AUTH_SIGN_IN_FAILED', 'Đăng nhập không thành công.');
+    if (signInError) {
+      void reportLoginFailed(email);
+      throw new ApiError(signInError.status ?? 401, 'AUTH_SIGN_IN_FAILED', 'Đăng nhập không thành công.');
+    }
     try {
       setUser(await businessUser());
       setError(undefined);
       setReady(true);
+      void reportSession('LOGIN');
     } catch (failure) {
       await supabase.auth.signOut();
       throw failure;
@@ -64,6 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout() {
+    // Recorded while the token is still valid; never blocks signing out.
+    await Promise.race([reportSession('LOGOUT'), new Promise(resolve => setTimeout(resolve, 3000))]);
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) throw new ApiError(503, 'AUTH_UNAVAILABLE', 'Đăng xuất không thành công.');
     setUser(null);

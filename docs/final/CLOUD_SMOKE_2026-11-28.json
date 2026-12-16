@@ -1,0 +1,68 @@
+{
+    "observedAt":  "2026-11-28T13:14:14+07:00",
+    "methods":  [
+                    "GET",
+                    "OPTIONS"
+                ],
+    "frontend":  "https://project-cnnt-22.vercel.app",
+    "backend":  "https://project-cnnt-22.onrender.com",
+    "results":  {
+                    "value":  [
+                                  {
+                                      "name":  "frontend",
+                                      "status":  200,
+                                      "content-type":  "text/html; charset=utf-8",
+                                      "x-robots-tag":  "noindex, nofollow, noarchive",
+                                      "access-control-allow-origin":  "*"
+                                  },
+                                  {
+                                      "name":  "settings_rewrite",
+                                      "status":  200,
+                                      "content-type":  "text/html; charset=utf-8",
+                                      "x-robots-tag":  "noindex, nofollow, noarchive",
+                                      "access-control-allow-origin":  "*"
+                                  },
+                                  {
+                                      "name":  "vercel_swagger",
+                                      "status":  200,
+                                      "content-type":  "text/html; charset=utf-8",
+                                      "x-robots-tag":  "noindex, nofollow, noarchive",
+                                      "access-control-allow-origin":  "*"
+                                  },
+                                  {
+                                      "name":  "render_health",
+                                      "status":  200,
+                                      "content-type":  "application/json; charset=utf-8",
+                                      "vary":  "Origin, Accept-Encoding",
+                                      "health":  {
+                                                     "status":  "ok",
+                                                     "service":  "smart-warehouse-api",
+                                                     "database":  "connected"
+                                                 }
+                                  },
+                                  {
+                                      "name":  "render_openapi",
+                                      "status":  200,
+                                      "content-type":  "application/json; charset=utf-8",
+                                      "vary":  "Origin, Accept-Encoding",
+                                      "version":  "3.0.0",
+                                      "operations":  23,
+                                      "sourceRouteMatch":  true
+                                  },
+                                  {
+                                      "name":  "auth_without_session",
+                                      "status":  401,
+                                      "content-type":  "application/json; charset=utf-8",
+                                      "vary":  "Origin, Accept-Encoding"
+                                  },
+                                  {
+                                      "name":  "preflight",
+                                      "status":  204,
+                                      "access-control-allow-origin":  "https://project-cnnt-22.vercel.app",
+                                      "access-control-allow-headers":  "authorization",
+                                      "vary":  "Origin, Access-Control-Request-Headers"
+                                  }
+                              ],
+                    "Count":  7
+                }
+}

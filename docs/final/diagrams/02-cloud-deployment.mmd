@@ -1,0 +1,13 @@
+flowchart TB
+    C["Trình duyệt tại kho hoặc máy quản lý"]
+    V["Vercel<br/>Tài nguyên tĩnh React, SPA và Swagger UI"]
+    R["Render<br/>Node.js và NestJS, prefix /api"]
+    subgraph S["Supabase"]
+      A["Auth<br/>Phiên, JWKS, Auth Admin API"]
+      D["PostgreSQL<br/>Schema public nghiệp vụ"]
+    end
+    C -->|HTTPS tải giao diện| V
+    C -->|HTTPS lấy phiên| A
+    C -->|HTTPS và Bearer JWT| R
+    R -->|HTTPS JWKS và Auth API| A
+    R -->|PostgreSQL qua TLS| D

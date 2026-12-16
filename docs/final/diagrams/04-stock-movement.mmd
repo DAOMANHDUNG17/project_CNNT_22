@@ -1,0 +1,23 @@
+sequenceDiagram
+    actor S as Nhân viên hoặc quản trị
+    participant F as Giao diện kho
+    participant A as NestJS API
+    participant D as PostgreSQL
+    S->>F: Quét mã, chọn điểm và số gói, xác nhận IN hoặc OUT
+    F->>F: Tạo UUID và lưu payload đang chờ
+    F->>A: POST /api/stock-movements kèm JWT
+    A->>A: Xác thực, role và kiểm tra DTO
+    A->>D: BEGIN, khóa UUID, kiểm tra điểm và quyền hiện tại
+    D-->>A: Tra lịch sử UUID toàn bảng
+    alt UUID đã tồn tại
+        A->>A: So nội dung và kiểm tra quyền replay
+        A-->>F: 200 bản ghi cũ hoặc 409 xung đột nếu đủ quyền
+    else UUID mới và dữ liệu hợp lệ
+        A->>D: Tra mã quét và khóa sản phẩm, tồn, quy đổi
+        A->>D: Tính lượng cơ sở, cập nhật tồn, thêm lịch sử và COMMIT
+        A-->>F: 201 với tồn trước, tồn sau và UUID
+    else Ghi kho bị từ chối
+        A->>D: ROLLBACK nếu transaction đã mở
+        A-->>F: Trả lỗi phù hợp, ví dụ 403 hoặc 409
+    end
+    F-->>S: Hiện kết quả hoặc trạng thái chờ xác nhận

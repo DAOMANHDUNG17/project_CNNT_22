@@ -1,5 +1,7 @@
 # Báo cáo kiểm thử KT2 · Smart Warehouse
 
+> **Cập nhật 28/11/2026.** Ca KT2 của phiếu đạt qua video Swagger đối chiếu Supabase và regression PostgreSQL QA. Ca SP020 trong video có UUID bắt đầu `df18b865`, phản hồi `201 → 200 → 409`, tồn `20 → 23` và giữ 23 khi replay hoặc xung đột. Kết luận BLOCKED bên dưới thuộc lần chạy collection Postman trên kho thật chưa có minh chứng riêng. [Kết quả nghiệm thu cập nhật](final/FINAL_ACCEPTANCE_REPORT.md)
+
 ## Mục tiêu và dữ liệu
 
 KT2 kiểm tra một UUID chỉ tạo một giao dịch và cộng tồn một lần. Gửi lại nội dung cũ phải trả `200`, còn dùng UUID với số lượng khác phải trả `409`.

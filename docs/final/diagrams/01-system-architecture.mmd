@@ -1,0 +1,9 @@
+flowchart TB
+    S["Máy quét hoặc bàn phím"] --> U["Trình duyệt tại điểm quét"]
+    M["Trình duyệt quản lý hoặc chỉ xem"] --> F
+    U --> F["React và Vite<br/>Đăng nhập, danh mục, tồn, lịch sử, nhập xuất"]
+    F -->|Đăng nhập và phiên| A["Supabase Auth"]
+    F -->|HTTPS và Bearer JWT| B["NestJS API<br/>Health, Auth, kho, quản trị và tài khoản"]
+    B -->|JWKS và thao tác Auth được cấp quyền| A
+    B -->|SQL qua TLS| D["PostgreSQL<br/>7 bảng nghiệp vụ"]
+    A ---|Định danh auth.users| D

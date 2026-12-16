@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
-import { ForbiddenException, HttpException, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, HttpException, InternalServerErrorException, ServiceUnavailableException } from '@nestjs/common';
 import type { BusinessUser } from '../auth/auth.types';
+import type { CreateScanPointDto } from './create-scan-point.dto';
+import { AuditService } from '../audit/audit.service';
 
 export interface ScanPoint {
   scan_point_id: string;
@@ -12,7 +14,7 @@ export interface ScanPoint {
 
 @Injectable()
 export class ScanPointsService {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(private readonly databaseService: DatabaseService, private readonly audit: AuditService) {}
 
   async findMine(user: BusinessUser): Promise<{ data: ScanPoint[]; count: number }> {
     try {
@@ -31,6 +33,35 @@ export class ScanPointsService {
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException('Không tải được điểm quét đã cấp quyền.');
+    }
+  }
+
+  async create(dto: CreateScanPointDto, actor: BusinessUser): Promise<{ data: ScanPoint }> {
+    try {
+      return await this.databaseService.transaction(async query => {
+      // IDs and names are compared case-insensitively so "scan-03" cannot shadow "SCAN-03".
+      const rows = await query(`WITH clash AS (
+          SELECT bool_or(lower(scan_point_id) = lower($1)) AS id_exists, bool_or(lower(point_name) = lower($2)) AS name_exists
+          FROM public.scan_points
+        ), inserted AS (
+          INSERT INTO public.scan_points (scan_point_id, point_name, is_active)
+          SELECT $1::varchar, $2::varchar, $3::boolean FROM clash WHERE NOT coalesce(clash.id_exists, false) AND NOT coalesce(clash.name_exists, false)
+          RETURNING scan_point_id, point_name, is_active, created_at
+        ) SELECT inserted.*, clash.id_exists, clash.name_exists FROM clash LEFT JOIN inserted ON true`,
+        [dto.scan_point_id, dto.point_name, dto.is_active ?? true]);
+      const row = rows[0];
+      if (row?.id_exists) throw new ConflictException('Scan point ID already exists');
+      if (row?.name_exists) throw new ConflictException('Scan point name already exists');
+      if (!row?.scan_point_id) throw new Error('Scan point insert returned no row');
+      await this.audit.record({ action: 'SCAN_POINT_CREATE', actor, target: { type: 'SCAN_POINT', id: row.scan_point_id as string, label: row.point_name as string },
+        details: { is_active: row.is_active } }, query);
+      return { data: { scan_point_id: row.scan_point_id as string, point_name: row.point_name as string,
+        is_active: row.is_active as boolean, created_at: row.created_at as Date } };
+      });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      if ((error as { code?: string }).code === '23505') throw new ConflictException('Scan point ID already exists');
+      throw new InternalServerErrorException('Unable to create scan point');
     }
   }
 

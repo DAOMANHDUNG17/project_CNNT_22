@@ -1,5 +1,5 @@
 import type { Page, RequestOptions } from './api-types';
-import { authorizedGet, authorizedPatch, authorizedPost } from './backend-api';
+import { authorizedDelete, authorizedGet, authorizedPatch, authorizedPost } from './backend-api';
 
 export type ManagedRole = 'ADMIN' | 'STAFF' | 'VIEWER';
 export interface ManagedUser {
@@ -17,3 +17,4 @@ export function listDatabaseUsers(query: UsersQuery, options: RequestOptions = {
 }
 export function createDatabaseUser(body: CreateManagedUser): Promise<{ data: ManagedUser }> { return authorizedPost('/users', body); }
 export function updateDatabaseUser(id: string, body: PatchManagedUser): Promise<{ data: ManagedUser }> { return authorizedPatch(`/users/${encodeURIComponent(id)}`, body); }
+export function deleteDatabaseUser(id: string): Promise<{ data: Omit<ManagedUser, 'auth_user_id'>; meta: { auth_removed: boolean } }> { return authorizedDelete(`/users/${encodeURIComponent(id)}`); }

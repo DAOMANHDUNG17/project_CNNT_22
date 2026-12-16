@@ -20,7 +20,7 @@ test('ADMIN sees unassigned station, management menu and read-only details modal
   const methods: string[] = [];
   await page.route('**/api/scan-points', route => {
     methods.push(route.request().method());
-    return route.fulfill({ json: { data: [{ scan_point_id: 'SCAN-01', point_name: 'Quầy nhận hàng', is_active: true, created_at: '2026-11-15T00:00:00Z' }], count: 1 } });
+    return route.fulfill({ json: { data: [{ scan_point_id: 'SCAN-01', point_name: 'Quầy quét số 1', is_active: true, created_at: '2026-11-15T00:00:00Z' }], count: 1 } });
   });
   await page.goto('/scan-points');
   await expect(page.locator('.station-status')).toContainText('Chưa gán điểm quét');
@@ -28,7 +28,7 @@ test('ADMIN sees unassigned station, management menu and read-only details modal
   await expect(page.getByRole('menuitem', { name: /Quản lý điểm quét/ })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'SCAN-01' })).toBeVisible();
   await page.getByRole('button', { name: 'Xem chi tiết' }).click();
-  await expect(page.getByRole('dialog', { name: 'Chi tiết điểm quét' })).toContainText('Quầy nhận hàng');
+  await expect(page.getByRole('dialog', { name: 'Chi tiết điểm quét' })).toContainText('Quầy quét số 1');
   await expect(page.getByRole('dialog').getByRole('button', { name: /sửa|thêm|bật|tắt/i })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Menu tài khoản' }).click();
@@ -76,13 +76,13 @@ for (const role of ['ADMIN', 'STAFF'] as const) test(`${role} header shows only 
   await page.route('**/api/scan-points/my', route => {
     reads++; expect(route.request().method()).toBe('GET');
     expect(new URL(route.request().url()).search).toBe('');
-    return route.fulfill({ json: { data: [{ scan_point_id: 'SCAN-01', point_name: 'Quầy nhận hàng', is_active: true }], count: 1 } });
+    return route.fulfill({ json: { data: [{ scan_point_id: 'SCAN-01', point_name: 'Quầy quét số 1', is_active: true }], count: 1 } });
   });
   await page.goto('/403');
   const badge = page.locator('.station-status');
   await expect(badge).toContainText('SCAN-01'); await expect(badge).not.toContainText('Chưa gán điểm quét');
   await expect(badge.getByRole('combobox')).toHaveCount(0);
-  await badge.hover(); await expect(page.getByRole('tooltip')).toContainText('SCAN-01 — Quầy nhận hàng');
+  await badge.hover(); await expect(page.getByRole('tooltip')).toContainText('SCAN-01 — Quầy quét số 1');
   expect(reads).toBe(1);
   await page.getByRole('button', { name: 'Menu tài khoản' }).click(); await expect(page.getByRole('menuitem', { name: 'Đăng xuất' })).toBeVisible();
 });
@@ -119,7 +119,7 @@ test('legacy multiple STAFF grants are flagged instead of displaying an arbitrar
 
 test('saving own ADMIN grants refreshes the header immediately', async ({ page }) => {
   await session(page, 'ADMIN');
-  const point = { scan_point_id: 'SCAN-01', point_name: 'Quầy nhận hàng', is_active: true };
+  const point = { scan_point_id: 'SCAN-01', point_name: 'Quầy quét số 1', is_active: true };
   let assigned = false;
   await page.route('**/api/scan-points', route => route.fulfill({ json: { data: [point], count: 1 } }));
   await page.route('**/api/scan-points/my', route => route.fulfill({ json: { data: assigned ? [point] : [], count: assigned ? 1 : 0 } }));

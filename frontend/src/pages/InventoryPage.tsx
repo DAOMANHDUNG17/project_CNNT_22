@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Button, Card, Descriptions, Drawer, Input, InputNumber, Space, Tabs, Tag } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { App, Button, Card, Descriptions, Drawer, Input, InputNumber, Space, Tabs, Tag } from 'antd';
+import { FileExcelOutlined, SearchOutlined } from '@ant-design/icons';
 import { useSearchParams } from 'react-router-dom';
 import { listDatabaseInventory } from '../lib/api';
 import type { Inventory, Page } from '../lib/api';
 import { useDebounced, useResource } from '../hooks/useResource';
-import { integer, timestamp, validThreshold } from '../lib/format';
+import { errorMessage, integer, timestamp, validThreshold } from '../lib/format';
+import { useAuth } from '../auth/AuthProvider';
 import { ActiveTag, DataTable, ErrorNotice, ExactNumber, IdText, PageHeading, RefreshButton } from '../components/Common';
 
 export default function InventoryPage() {
@@ -31,7 +32,31 @@ export default function InventoryPage() {
     pagination: {page: paging.page, limit: paging.limit, total, totalPages: Math.ceil(total / paging.limit)},
   };
   const item = resource.data?.data.find(row => row.product_id === selected);
-  return <div className="page-enter"><PageHeading title="Tồn kho" action={<RefreshButton onClick={resource.reload} loading={resource.loading}/>}/>
+  const { message } = App.useApp();
+  const { user } = useAuth();
+  const [exporting,setExporting] = useState(false);
+  const canExport = user?.role === 'ADMIN' || user?.role === 'STAFF';
+  async function exportExcel() {
+    if (!canExport) return;
+    if (low && !valid) { message.warning('Ngưỡng tồn chưa hợp lệ nên không thể xuất Excel.'); return; }
+    setExporting(true);
+    try {
+      // Re-read stock at export time so the count sheet matches the moment it was printed.
+      const fresh = (await listDatabaseInventory()).data.slice().sort((a, b) => a.product_id.localeCompare(b.product_id));
+      const rows = low ? fresh.filter(row => BigInt(row.quantity_base) < BigInt(settled)
+        && (!query || `${row.product_id} ${row.product_name}`.toLowerCase().includes(query.toLowerCase()))) : fresh;
+      if (!rows.length) { message.info('Không có sản phẩm phù hợp để xuất.'); return; }
+      const { exportInventoryExcel } = await import('../lib/excel-export');
+      await exportInventoryExcel(rows, {
+        exportedBy: user?.display_name,
+        scope: low ? `Dưới ngưỡng cảnh báo (tồn < ${settled}${query ? `, tìm "${query}"` : ''})` : 'Toàn bộ tồn kho',
+        fileSuffix: low ? 'duoi-nguong' : 'toan-bo',
+      });
+      message.success(`Đã xuất ${rows.length.toLocaleString('vi-VN')} sản phẩm ra file Excel kiểm kê.`);
+    } catch (error) { message.error(errorMessage(error)); }
+    finally { setExporting(false); }
+  }
+  return <div className="page-enter"><PageHeading title="Tồn kho" action={<Space wrap>{canExport&&<Button type="primary" icon={<FileExcelOutlined/>} loading={exporting} onClick={()=>{void exportExcel();}}>Xuất</Button>}<RefreshButton onClick={resource.reload} loading={resource.loading}/></Space>}/>
     <Card className="content-card"><Tabs activeKey={low?'low-stock':'all'} onChange={key=>{setParams(key==='low-stock'?{tab:key}:{});setPaging(p=>({...p,page:1}));}} items={[{key:'all',label:'Toàn bộ tồn kho'},{key:'low-stock',label:'Dưới ngưỡng cảnh báo'}]}/>
       {low?<div className="table-toolbar"><Input aria-label="Tìm tồn thấp" prefix={<SearchOutlined/>} placeholder="Tìm mã hoặc tên sản phẩm…" maxLength={150} allowClear value={search} onChange={e=>{setSearch(e.target.value);setPaging(p=>({...p,page:1}));}}/><Space wrap><span>Ngưỡng tồn</span><InputNumber<string> aria-label="Ngưỡng tồn" stringMode min="0" max="9223372036854775807" value={threshold} status={valid?'':'error'} onChange={value=>{setThreshold(value??'');setPaging(p=>({...p,page:1}));}}/><Tag color="warning">Tồn &lt; ngưỡng</Tag></Space></div>:<div className="table-toolbar"><span className="muted">Không cộng gộp số lượng giữa các đơn vị khác loại.</span><Tag>Đơn vị cơ sở</Tag></div>}
       {low&&!valid&&<p role="alert" className="text-amber">Ngưỡng phải là số nguyên từ 0 đến 9223372036854775807.</p>}

@@ -1,0 +1,109 @@
+{
+  "checkedAt": "2026-11-28T06:32:18.784Z",
+  "environment": "Local QA; Microsoft Edge headless; NestJS; PostgreSQL 17.11 over TLS; synthetic data; Auth mock",
+  "E1": {
+    "fault": "browser offline before POST",
+    "preRetryPosts": 0,
+    "before": {
+      "stock": 100,
+      "updated_at": "2026-11-28 13:32:14.810738+07",
+      "rows": 0,
+      "uuid_rows": 0
+    },
+    "after": {
+      "stock": 52,
+      "updated_at": "2026-11-28 13:32:18.20226+07",
+      "rows": 1,
+      "uuid_rows": 1
+    }
+  },
+  "E2": {
+    "fault": "first 201 response discarded by Playwright",
+    "dropped": {
+      "event": "E2_RESPONSE_DROPPED",
+      "status": 201,
+      "is_duplicate": false,
+      "uuid": "3fb83ede-8d4e-4dd3-9722-e520e9a2e0a7"
+    },
+    "initial": {
+      "stock": 100,
+      "updated_at": "2026-11-28 13:32:14.810738+07",
+      "rows": 0,
+      "uuid_rows": 0
+    },
+    "beforeRetry": {
+      "stock": 148,
+      "updated_at": "2026-11-28 13:32:18.575825+07",
+      "rows": 1,
+      "uuid_rows": 1
+    },
+    "afterRetry": {
+      "stock": 148,
+      "updated_at": "2026-11-28 13:32:18.575825+07",
+      "rows": 1,
+      "uuid_rows": 1
+    }
+  },
+  "gatewayEvents": [
+    {
+      "at": "2026-11-28T06:32:18.191Z",
+      "event": "post_received",
+      "attempt": 1,
+      "payload": {
+        "transaction_id": "5263429e-3679-46a6-9f9c-0413e9f2f027",
+        "scan_code": "QA-E-BOX24-A",
+        "scan_point_id": "QA-E-SCAN",
+        "movement_type": "OUT",
+        "quantity_packages": 2
+      }
+    },
+    {
+      "at": "2026-11-28T06:32:18.223Z",
+      "event": "upstream_response",
+      "attempt": 1,
+      "status": 201,
+      "is_duplicate": false,
+      "uuid": "5263429e-3679-46a6-9f9c-0413e9f2f027"
+    },
+    {
+      "at": "2026-11-28T06:32:18.571Z",
+      "event": "post_received",
+      "attempt": 2,
+      "payload": {
+        "transaction_id": "3fb83ede-8d4e-4dd3-9722-e520e9a2e0a7",
+        "scan_code": "QA-E-BOX24-B",
+        "scan_point_id": "QA-E-SCAN",
+        "movement_type": "IN",
+        "quantity_packages": 2
+      }
+    },
+    {
+      "at": "2026-11-28T06:32:18.589Z",
+      "event": "upstream_response",
+      "attempt": 2,
+      "status": 201,
+      "is_duplicate": false,
+      "uuid": "3fb83ede-8d4e-4dd3-9722-e520e9a2e0a7"
+    },
+    {
+      "at": "2026-11-28T06:32:18.728Z",
+      "event": "post_received",
+      "attempt": 3,
+      "payload": {
+        "transaction_id": "3fb83ede-8d4e-4dd3-9722-e520e9a2e0a7",
+        "scan_code": "QA-E-BOX24-B",
+        "scan_point_id": "QA-E-SCAN",
+        "movement_type": "IN",
+        "quantity_packages": 2
+      }
+    },
+    {
+      "at": "2026-11-28T06:32:18.747Z",
+      "event": "upstream_response",
+      "attempt": 3,
+      "status": 200,
+      "is_duplicate": true,
+      "uuid": "3fb83ede-8d4e-4dd3-9722-e520e9a2e0a7"
+    }
+  ]
+}

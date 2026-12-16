@@ -1,0 +1,64 @@
+erDiagram
+    direction LR
+    PRODUCTS ||--o| INVENTORY : "tồn theo sản phẩm"
+    PRODUCTS ||--o{ PRODUCT_UNITS : "đơn vị quy đổi"
+    PRODUCTS ||--o{ STOCK_TRANSACTIONS : "lịch sử"
+    PRODUCT_UNITS ||--o{ STOCK_TRANSACTIONS : "FK kép với product_id"
+    SCAN_POINTS ||--o{ STOCK_TRANSACTIONS : "điểm ghi"
+    USERS ||--o{ STOCK_TRANSACTIONS : "người thực hiện"
+    USERS ||--o{ USER_SCAN_POINT_ACCESS : "được cấp"
+    USERS |o--o{ USER_SCAN_POINT_ACCESS : "cấp bởi"
+    SCAN_POINTS ||--o{ USER_SCAN_POINT_ACCESS : " "
+    PRODUCTS {
+      varchar product_id PK
+      varchar product_name
+      varchar base_unit
+      boolean is_active
+    }
+    PRODUCT_UNITS {
+      bigint product_unit_id PK
+      varchar product_id FK
+      varchar scan_code UK
+      varchar unit_name
+      integer conversion_factor
+      boolean is_base_unit
+    }
+    INVENTORY {
+      varchar product_id PK,FK
+      bigint quantity_base
+      timestamptz updated_at
+    }
+    SCAN_POINTS {
+      varchar scan_point_id PK
+      varchar point_name
+      boolean is_active
+    }
+    USERS {
+      bigint user_id PK
+      uuid auth_user_id FK,UK "auth.users.id"
+      varchar username UK
+      varchar role
+      boolean is_active
+    }
+    USER_SCAN_POINT_ACCESS {
+      bigint user_id PK,FK
+      varchar scan_point_id PK,FK
+      bigint assigned_by FK "nullable"
+      boolean is_active
+      timestamptz assigned_at
+    }
+    STOCK_TRANSACTIONS {
+      uuid transaction_id PK
+      varchar product_id FK
+      bigint product_unit_id FK
+      varchar scan_point_id FK
+      bigint user_id FK
+      varchar movement_type
+      integer quantity_packages
+      integer conversion_factor_snapshot
+      varchar scan_code_snapshot
+      bigint quantity_base "generated"
+      bigint inventory_before
+      bigint inventory_after
+      timestamptz created_at
+    }
